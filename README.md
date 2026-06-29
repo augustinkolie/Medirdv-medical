@@ -19,8 +19,10 @@
 
 MediRDV est une plateforme de prise de rendez-vous médical conçue pour simplifier la mise en relation entre les patients et les praticiens de santé. Le système prend en charge l'intégralité du flux de réservation tout en gérant de manière dynamique les indisponibilités et absences du personnel médical.
 
-🔗 **Application déployée :** [Lien vers l'application déployée (ex: Vercel/Render) à insérer ici]
-🔗 **Dépôt Git :** [Lien vers le dépôt Git à insérer ici]
+🔗 **Application déployée (Frontend) :** [https://medical-frontend-psi.vercel.app](https://medical-frontend-psi.vercel.app)
+🔗 **API Backend :** [https://medical-backend-zz1b.onrender.com](https://medical-backend-zz1b.onrender.com)
+🔗 **Dépôt Frontend :** [https://github.com/augustinkolie/medical-frontend](https://github.com/augustinkolie/medical-frontend)
+🔗 **Dépôt Backend :** [https://github.com/augustinkolie/medical-backend](https://github.com/augustinkolie/medical-backend)
 
 ---
 
@@ -33,10 +35,10 @@ MediRDV est une plateforme de prise de rendez-vous médical conçue pour simplif
 4. **Réservation** : Sélection d'un créneau horaire. Les créneaux déjà réservés et les absences du médecin sont automatiquement bloqués et exclus.
 
 ### 🏥 Gestion des entités (Espace Administration)
-- **Centres médicaux** : Création, lecture, modification et suppression (CRUD). Chaque centre a un nom, une adresse et un contact.
+- **Centres médicaux** : Création, lecture, modification et suppression (CRUD).
 - **Spécialités médicales** : Gestion des spécialités rattachées aux médecins.
 - **Médecins** : Ajout et gestion du personnel médical (nom, prénom, email, spécialité, centre d'affectation).
-- **Absences** : Déclaration des absences (maladie, congés, autre). **Le moteur de réservation bloque automatiquement les créneaux affectés par ces absences.**
+- **Absences** : Déclaration des absences (maladie, congés, autre).
 - **Rendez-vous** : Tableau de bord de suivi avec possibilité de confirmer ou d'annuler les rendez-vous pris par les patients.
 
 ---
@@ -45,23 +47,21 @@ MediRDV est une plateforme de prise de rendez-vous médical conçue pour simplif
 
 | Couche | Technologie choisie | Justification |
 |---|---|---|
-| **Frontend** | **Angular 17** | Utilisation des dernières nouveautés d'Angular (Standalone Components, Signals, Control Flow `@if/@for`) pour une application réactive, moderne et zoneless. |
-| **Backend** | **Node.js + Express.js** | Stack performante pour développer une API REST robuste, asynchrone et facile à maintenir. |
-| **Base de données** | **PostgreSQL** | SGBD relationnel fiable, idéal pour modéliser les contraintes strictes du domaine médical (unicité des créneaux, intégrité référentielle). |
-| **ORM** | **Prisma** | Mapping objet-relationnel offrant un typage strict avec TypeScript, garantissant la sécurité des requêtes SQL. |
-| **Sécurité** | **JWT (JSON Web Token)** | Mécanisme d'authentification robuste pour sécuriser l'API et distinguer les espaces Patient et Administration. |
+| **Frontend** | **Angular 17** | Standalone Components, Signals, zoneless — application réactive et moderne. |
+| **Backend** | **Node.js + Express.js** | API REST robuste, asynchrone et maintenable. |
+| **Base de données** | **PostgreSQL** | SGBD relationnel idéal pour les contraintes du domaine médical. |
+| **ORM** | **Prisma** | Typage strict avec TypeScript, sécurité des requêtes SQL. |
+| **Sécurité** | **JWT (JSON Web Token)** | Authentification robuste, distinction Patient / Administration. |
+| **Déploiement** | **Vercel + Render** | Frontend sur Vercel, Backend + PostgreSQL sur Render. |
 
 ---
 
 ## 📁 Architecture et structure
 
-L'application est architecturée autour d'un monorepo contenant le client, le serveur et les scripts de base de données :
-
 ```text
-medirdv/
-├── app-medical/       # FRONTEND : Application Angular
-├── backend/           # BACKEND : API REST Node.js (Express, Prisma)
-├── database/          # SCRIPTS SQL : Fichiers de migration et de seed
+App-Medical/
+├── app-medical/       # FRONTEND : Application Angular 17
+├── backend/           # BACKEND  : API REST Node.js / Express / Prisma
 └── README.md
 ```
 
@@ -72,63 +72,55 @@ medirdv/
 ### 1. Prérequis
 - **Node.js** (v18+) et **npm**
 - **Angular CLI** (v17+) : `npm install -g @angular/cli`
-- **PostgreSQL** (v14+) installé et en cours d'exécution
+- **Docker Desktop** (pour PostgreSQL)
 
-### 2. Base de données
-1. Ouvrez votre terminal SQL (ex: `psql -U postgres`) et créez la base de données :
-   ```sql
-   CREATE DATABASE medirdv;
-   \c medirdv
-   ```
-2. Appliquez le schéma de la base de données :
-   ```bash
-   psql -U postgres -d medirdv -f database/migrations.sql
-   ```
-3. Chargez le jeu de données d'exemple pour tester l'application :
-   ```bash
-   psql -U postgres -d medirdv -f database/seed.sql
-   ```
+### 2. Base de données (via Docker)
+```bash
+docker run --name medirdv_postgres \
+  -e POSTGRES_USER=medirdv_user \
+  -e POSTGRES_PASSWORD=medirdv_pass \
+  -e POSTGRES_DB=medirdv \
+  -p 5432:5432 -d postgres:16
+```
 
 ### 3. Backend (API)
-1. Naviguez dans le dossier `backend/` :
-   ```bash
-   cd backend
-   npm install
-   ```
-2. Créez un fichier `.env` à la racine de `backend/` et configurez vos variables :
-   ```env
-   PORT=3000
-   DATABASE_URL="postgresql://votre_user:votre_password@localhost:5432/medirdv"
-   JWT_SECRET="votre_cle_secrete_jwt_super_longue"
-   ```
-3. Lancez le serveur local :
-   ```bash
-   npm run dev
-   ```
-   *L'API écoutera sur http://localhost:3000*
+```bash
+cd backend
+npm install
+npx prisma db push          # Crée les tables
+npx ts-node src/seed.ts     # Injecte les données de test
+npm run dev                 # Lance le serveur sur http://localhost:3000
+```
 
-### 4. Frontend (Application Web)
-1. Ouvrez un nouveau terminal et naviguez dans le dossier `app-medical/` :
-   ```bash
-   cd app-medical
-   npm install
-   ```
-2. Lancez le serveur de développement Angular :
-   ```bash
-   npm run start
-   ```
-   *L'interface sera accessible sur http://localhost:4200*
+**Fichier `.env` :**
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL="postgresql://medirdv_user:medirdv_pass@localhost:5432/medirdv"
+JWT_SECRET="votre_cle_secrete_minimum_32_caracteres"
+JWT_EXPIRES_IN="24h"
+ALLOWED_ORIGIN="http://localhost:4200"
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX=100
+BCRYPT_SALT_ROUNDS=12
+```
+
+### 4. Frontend
+```bash
+cd app-medical
+npm install
+npm run start               # Lance l'interface sur http://localhost:4200
+```
 
 ---
 
 ## 🔑 Comptes de test
 
-Le script `seed.sql` génère automatiquement les utilisateurs suivants pour vous permettre de tester toutes les fonctionnalités :
+> Sur la page de connexion, cliquez sur les boutons **"Admin"** ou **"Patient"** pour remplir les champs automatiquement.
 
 | Rôle | Adresse Email | Mot de passe | Accès |
 |---|---|---|---|
-| **Administrateur** | `admin@medirdv.com` | `Admin@1234` | Tableau de bord complet (Centres, Médecins, Absences, RDV). |
-| **Patient 1** | `patient@medirdv.com` | `Patient@1234` | Prise de RDV et historique personnel. |
-| **Patient 2** | `patient2@medirdv.com` | `Patient@1234` | Prise de RDV et historique personnel. |
+| **Administrateur** | `admin@medirdv.com` | `admin123` | Tableau de bord complet (Centres, Médecins, Absences, RDV). |
+| **Patient** | `patient@medirdv.com` | `patient123` | Prise de RDV et historique personnel. |
 
-> *Note : Il est possible de naviguer sur l'application de manière anonyme, mais la validation finale d'un rendez-vous requiert une connexion (création de compte ou utilisation d'un compte de test).*
+> ⚠️ *Sur la version gratuite de Render, le backend peut mettre 30 à 60 secondes à se réveiller lors du premier accès de la journée.*
